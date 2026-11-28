@@ -44,17 +44,47 @@
     gap: 12px; background: var(--bg); color: var(--accent); font-size: 20px; text-align: center; padding: 24px; }
   #girar span { font-size: 64px; }
   @media (pointer: coarse) and (orientation: portrait) { #girar { display: flex; } }
+  /* DOOM SCROLL: botón del menú y celular con el feed de videos */
+  #bDoom { position: absolute; left: 50%; top: 41.5%; transform: translateX(-50%); z-index: 2; cursor: pointer;
+    font: 700 calc(var(--k, 2) * 8px)/1 "Segoe UI", system-ui, sans-serif; letter-spacing: .06em; color: #05060d;
+    padding: calc(var(--k, 2) * 4px) calc(var(--k, 2) * 8px); background: #ff5ca8; border: calc(var(--k, 2) * 1px) solid #05060d;
+    border-radius: 0; box-shadow: calc(var(--k, 2) * 2px) calc(var(--k, 2) * 2px) 0 #5cf2ff; white-space: nowrap; }
+  #bDoom:hover, #bDoom:focus-visible { background: #ffe14d; outline: none; }
+  #bDoom:active { transform: translate(calc(-50% + var(--k, 2) * 1px), calc(var(--k, 2) * 1px)); box-shadow: calc(var(--k, 2) * 1px) calc(var(--k, 2) * 1px) 0 #5cf2ff; }
+  #bDoom[hidden], #doom[hidden], .vid .mini[hidden] { display: none; }
+  #doom { position: fixed; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; background: rgba(5,6,13,.82); }
+  /* el marco es el sprite del celular (22x29) estirado por los lados; --p = tamaño de un pixel del celular */
+  #cel { width: calc(var(--p) * 22); height: calc(var(--p) * 40); display: flex; flex-direction: column;
+    border-style: solid; border-width: calc(var(--p) * 4) var(--p) calc(var(--p) * 5) var(--p);
+    border-image: url(assets/celular/marco.png) 4 1 5 1 stretch; image-rendering: pixelated; background: #000; }
+  #celTop { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 6px 10px;
+    background: #2a12c4; color: #fff; font-weight: 700; letter-spacing: .06em; }
+  #celTop button { color: #fff; background: #ff3b3b; border: 2px solid #05060d; font: 700 14px/1 inherit; padding: 4px 9px; cursor: pointer; }
+  #feed { flex: 1; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; background: #0b0d1a; image-rendering: auto;
+    scroll-snap-type: y proximity; scrollbar-width: thin; scrollbar-color: #2c3366 transparent; }
+  #feed.inicio { background: #2a12c4 url(assets/celular/pantalla.png) center / 100% auto no-repeat; image-rendering: pixelated; }
+  #feed.inicio > * { display: none; }
+  .vid { scroll-snap-align: start; border-bottom: 2px solid #05060d; padding-bottom: 8px; }
+  .vid .mini { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 0; background: #000 center / cover no-repeat; cursor: pointer; }
+  .vid .mini::after { content: "▶"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #fff; font-size: 22px;
+    padding: 6px 14px 6px 17px; background: rgba(5,6,13,.75); border: 2px solid #5cf2ff; }
+  .vid iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
+  .vid b { display: block; padding: 6px 10px 0; font-size: 13px; line-height: 1.25; }
+  .vid small { display: block; padding: 2px 10px 0; color: var(--muted); font-size: 11px; }
+  #feed p { padding: 16px 12px; color: var(--muted); text-align: center; font-size: 12px; }
 </style>
 </head>
 <body>
 <nav><button id="bPausa">⏸ Pausa</button><button id="bFull">⛶ Pantalla completa</button><a href="index.html">Creador</a><a href="referencias.html">Referencias</a></nav>
-<div id="wrap"><div id="screen"><canvas id="c" width="480" height="270"></canvas><canvas id="ui"></canvas></div></div>
+<div id="wrap"><div id="screen"><canvas id="c" width="480" height="270"></canvas><canvas id="ui"></canvas><button id="bDoom" hidden>📱 DOOM SCROLL</button></div></div>
+<div id="doom" hidden><div id="cel"><div id="celTop"><span>DOOM SCROLL</span><button id="bCerrar" aria-label="Cerrar celular">✕</button></div><div id="feed"></div></div></div>
 <div class="touch l"><button data-k="left">◀</button><button data-k="right">▶</button></div>
 <div class="touch r"><button data-k="down">⬇</button><button data-k="shoot">✦</button><button data-k="jump">⬆</button></div>
 <div id="girar"><span>⟳</span>Gira la pantalla en horizontal para jugar</div>
 
 <script src="assets/fondos.js"></script>
 <script src="assets/piloto.js"></script>
+<script src="assets/feed.js"></script>
 <script>
 // =====================================================================
 //  PIXEL SPACEFIGHTER — juego de plataformas y peleas en 3 niveles.
@@ -78,6 +108,8 @@ function fit() {
   ui.width = Math.round(VW * k * dpr); ui.height = Math.round(VH * k * dpr);
   ui.style.width = VW * k + 'px'; ui.style.height = VH * k + 'px';
   UIS = ui.width / VW;
+  document.documentElement.style.setProperty('--k', k); // los botones encima del juego crecen con el lienzo
+  document.documentElement.style.setProperty('--p', Math.max(6, Math.floor(Math.min(innerWidth * 0.94 / 22, innerHeight * 0.94 / 40))) + 'px');
 }
 addEventListener('resize', fit); fit();
 
@@ -156,6 +188,7 @@ const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'ri
   ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', KeyZ: 'jump', KeyJ: 'shoot', KeyX: 'shoot', KeyK: 'shoot',
   Enter: 'start', KeyP: 'pause', Escape: 'pause', KeyM: 'mute', ArrowDown: 'down', KeyS: 'down', KeyT: 'skip' };
 addEventListener('keydown', e => {
+  if (doomOpen) { if (e.code === 'Escape') closeDoom(); return; } // con el celular abierto las teclas son para el feed
   const k = KEYMAP[e.code]; if (!k) return;
   e.preventDefault();
   if (!keys[k]) pressed[k] = true;
@@ -199,6 +232,50 @@ document.getElementById('bFull').addEventListener('click', () => {
   if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
   else if (req) req.call(el);
 });
+// ---------- DOOM SCROLL: el celular (assets/celular) con un feed de videos de YouTube (assets/feed.js) ----------
+let doomOpen = false, doomTimer = 0;
+const bDoom = document.getElementById('bDoom'), doomEl = document.getElementById('doom'), feedEl = document.getElementById('feed');
+function stopVideos() { // cada tarjeta vuelve a ser una miniatura (y el video deja de sonar)
+  feedEl.querySelectorAll('iframe').forEach(f => { f.previousElementSibling.hidden = false; f.remove(); });
+}
+function buildFeed() {
+  const list = window.DOOM_FEED || [];
+  feedEl.innerHTML = '';
+  if (!list.length) { feedEl.innerHTML = '<p>No hay videos en assets/feed.js</p>'; return; }
+  for (const v of list) {
+    const card = document.createElement('div'); card.className = 'vid';
+    const mini = document.createElement('button'); mini.className = 'mini'; mini.setAttribute('aria-label', 'Ver: ' + v.titulo);
+    mini.style.backgroundImage = `url(https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/mqdefault.jpg)`;
+    mini.addEventListener('click', () => {
+      stopVideos();
+      const f = document.createElement('iframe');
+      f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}?autoplay=1&playsinline=1&rel=0`;
+      f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.title = v.titulo;
+      mini.hidden = true; mini.after(f);
+    });
+    const t = document.createElement('b'); t.textContent = v.titulo;
+    const c = document.createElement('small'); c.textContent = v.canal || '';
+    card.append(mini, t, c); feedEl.append(card);
+  }
+  const fin = document.createElement('p'); fin.textContent = 'Llegaste al final. ¡Ya vuelve a jugar!'; feedEl.append(fin);
+}
+function openDoom() {
+  if (doomOpen) return;
+  doomOpen = true; doomEl.hidden = false; Music.setMuted(true);
+  for (const k in keys) keys[k] = false;
+  if (!feedEl.children.length) buildFeed();
+  feedEl.scrollTop = 0;
+  feedEl.classList.add('inicio'); // primero se ve la pantalla de inicio del celular y luego abre el feed
+  clearTimeout(doomTimer); doomTimer = setTimeout(() => feedEl.classList.remove('inicio'), 700);
+}
+function closeDoom() {
+  if (!doomOpen) return;
+  doomOpen = false; doomEl.hidden = true; clearTimeout(doomTimer); stopVideos(); Music.setMuted(muted);
+}
+bDoom.addEventListener('click', () => { bDoom.blur(); openDoom(); });
+document.getElementById('bCerrar').addEventListener('click', closeDoom);
+doomEl.addEventListener('pointerdown', e => { if (e.target === doomEl) closeDoom(); }); // tocar fuera del celular lo cierra
+
 // en iPad/iPhone sin pantalla completa: se instala con "Compartir → Agregar a pantalla de inicio"
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
@@ -1210,7 +1287,7 @@ const Music = (() => {
     if (ac) return true;
     try {
       actx ||= new (window.AudioContext || window.webkitAudioContext)();
-      ac = actx; master = ac.createGain(); master.gain.value = muted ? 0 : 0.9; master.connect(ac.destination);
+      ac = actx; master = ac.createGain(); master.gain.value = (muted || doomOpen) ? 0 : 0.9; master.connect(ac.destination);
       noise = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate);
       const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       timer = setInterval(schedule, 25);
@@ -1458,6 +1535,8 @@ function loop(t) {
   for (const k in pressed) pressed[k] = false;
   uctx.clearRect(0, 0, ui.width, ui.height);
   draw();
+  const sinDoom = state !== 'title' || fade.a > 0.2; // el botón DOOM SCROLL solo sale en el menú
+  if (bDoom.hidden !== sinDoom) bDoom.hidden = sinDoom;
   requestAnimationFrame(loop);
 }
 FONDOS.load('planetas').catch(() => {});
