@@ -1,6 +1,6 @@
 // Modo sin internet: guarda las páginas e imágenes la primera vez que se cargan.
 // Cambia VERSION al publicar cambios para que los iPads bajen la versión nueva.
-const VERSION = 'psf-2';
+const VERSION = 'psf-3';
 const BASE = ['./', 'index.html', 'juego.html', 'referencias.html', 'foto.html', 'manifest.webmanifest',
   'assets/fondos.js', 'assets/sprites.js', 'assets/piloto.js', 'assets/opengameart/heart.png', 'assets/icon-180.png'];
 

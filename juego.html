@@ -93,8 +93,40 @@ const WEAPON = (pilot.parts && pilot.parts.weapon) ?? 1; // 0 nada, 1 bláster, 
 const MELEE = WEAPON === 2;
 if (sheet) { sheetImg = new Image(); sheetImg.src = sheet.src; }
 
+// ---------- Cumpleaños: gorrito, pasteles y globos (assets/cumple, ver CREDITOS.txt) ----------
+const CUMPLE = { hat: new Image(), cake: new Image(),
+  globos: ['pink', 'blue', 'orange', 'green'].map(c => { const i = new Image(); i.src = `assets/cumple/globo-${c}.png`; return i; }) };
+CUMPLE.hat.src = 'assets/cumple/gorrito.png'; CUMPLE.cake.src = 'assets/cumple/cake.png';
+// el gorrito se acomoda solo: busca la punta del casco en cada cuadro de la hoja (sirve con cualquier piloto del Creador)
+let hatAt = null;
+function hatAnchors() {
+  if (hatAt || !sheet || !sheetImg || !sheetImg.complete || !sheetImg.naturalWidth) return hatAt;
+  const fw = sheet.frameWidth, fh = sheet.frameHeight, c = document.createElement('canvas');
+  c.width = sheetImg.naturalWidth; c.height = sheetImg.naturalHeight;
+  const x = c.getContext('2d'); x.drawImage(sheetImg, 0, 0);
+  hatAt = {};
+  try {
+    const d = x.getImageData(0, 0, c.width, c.height).data;
+    for (let row = 0; (row + 1) * fh <= c.height; row++) for (let f = 0; (f + 1) * fw <= c.width; f++) {
+      for (let y = 0; y < fh; y++) {
+        let a = -1, b = -1;
+        for (let i = 0; i < fw; i++) if (d[((row * fh + y) * c.width + f * fw + i) * 4 + 3] > 40) { if (a < 0) a = i; b = i; }
+        if (a >= 0) { hatAt[row + ',' + f] = { x: (a + b + 1) / 2, y }; break; }
+      }
+    }
+  } catch (e) {}
+  return hatAt;
+}
+// dx, dy: esquina del cuadro del piloto en pantalla · s: escala
+function drawHat(row, f, dx, dy, s) {
+  const h = hatAnchors() && hatAt[row + ',' + f], im = CUMPLE.hat;
+  if (!h || !im.complete || !im.naturalWidth) return;
+  ctx.drawImage(im, Math.round(dx + (h.x - im.width / 2) * s), Math.round(dy + (h.y - im.height + 3) * s), im.width * s, im.height * s);
+}
+
 // ---------- Sonido (WebAudio, sin archivos) ----------
 let actx = null, muted = false;
+try { muted = localStorage.getItem('psf-muted') === '1'; } catch (e) {} // el mute se recuerda en esta compu
 function beep(f, d = 0.08, type = 'square', v = 0.05, slide = 0) {
   if (muted) return;
   try {
@@ -611,7 +643,10 @@ function hitBoss(dmg) {
 
 function update(dt) {
   time += dt; stateT += dt;
-  if (pressed.mute) { muted = !muted; Music.setMuted(muted); }
+  if (pressed.mute) {
+    muted = !muted; Music.setMuted(muted);
+    try { localStorage.setItem('psf-muted', muted ? '1' : '0'); } catch (e) {}
+  }
   // música según la pantalla: lobby en el título y Puerto Neón, una por sector y otra para los jefes
   if (state === 'title' || state === 'hub' || state === 'win') Music.play('lobby');
   else if (state === 'intro' || state === 'play') Music.play(boss && !boss.dead ? 'boss' : 'sector' + levelIdx);
@@ -706,6 +741,7 @@ function drawPlayer() {
     ctx.save(); ctx.translate(x, 0); ctx.scale(p.dir, 1);
     ctx.drawImage(sheetImg, f * sheet.frameWidth, A.row * sheet.frameHeight, sheet.frameWidth, sheet.frameHeight,
       -16, y - 39 + jy, sheet.frameWidth, sheet.frameHeight);
+    drawHat(A.row, f, -16, y - 39 + jy, 1);
     ctx.restore();
   } else { // sin piloto guardado: figura simple
     rect(x - 6, y - 28, 12, 10, '#e9ecf5'); rect(x - 2 + p.dir * 2, y - 25, 6, 4, VISOR);
@@ -822,6 +858,24 @@ function draw() {
 
 function drawFade() { if (fade.a > 0) rect(0, 0, VW, VH, `rgba(0,0,0,${fade.a})`); ui.style.opacity = 1 - fade.a; }
 
+// decoración de cumpleaños del menú: globos flotando y pasteles con la velita encendida
+function drawCumple() {
+  // [x, y de la punta del hilo, color] · cada globo tiene 3 cuadros de 13x38
+  const G = [[30, 176, 0], [58, 150, 1], [86, 182, 2], [114, 156, 3], [366, 156, 2], [394, 182, 0], [422, 150, 3], [450, 176, 1]];
+  G.forEach(([x, y, c], i) => {
+    const im = CUMPLE.globos[c]; if (!ok(im)) return;
+    const f = [0, 1, 2, 1][Math.floor(time * 4 + i) % 4], by = Math.sin(time * 1.6 + i * 1.3) * 5;
+    ctx.drawImage(im, f * 13, 0, 13, 38, x - 13, Math.round(y - 76 + by), 26, 76);
+  });
+  if (ok(CUMPLE.cake)) [[146, 1], [334, -1]].forEach(([x, dir], i) => {
+    ctx.save(); ctx.translate(x, GROUND - 45); ctx.scale(dir, 1);
+    ctx.drawImage(CUMPLE.cake, 0, 0, 48, 48);
+    // la flama parpadea
+    if (Math.floor(time * 8 + i) % 2) rect(18, -3, 3, 3, '#ffe14d'); else rect(18, 0, 3, 3, '#fff3a8');
+    ctx.restore();
+  });
+}
+
 // pantalla de título: la ciudad de fondo, la calle y tu piloto bailando
 function drawTitle() {
   rect(0, GROUND, VW, VH - GROUND, '#0b1220'); rect(0, GROUND, VW, 2, '#2a3d5c'); rect(0, GROUND + 2, VW, 1, '#ff5ca8');
@@ -833,8 +887,10 @@ function drawTitle() {
     while (f < durs.length - 1 && t > durs[f]) t -= durs[f++];
     ctx.drawImage(sheetImg, f * sheet.frameWidth, A.row * sheet.frameHeight, sheet.frameWidth, sheet.frameHeight,
       VW / 2 - 32, GROUND - 78 + ((A.jy && A.jy[f]) || 0) * 2, sheet.frameWidth * 2, sheet.frameHeight * 2);
+    drawHat(A.row, f, VW / 2 - 32, GROUND - 78 + ((A.jy && A.jy[f]) || 0) * 2, 2);
   }
   rect(0, 22, VW, 74, 'rgba(5,6,13,.55)');
+  drawCumple();
   text('PIXEL', VW / 2, 26, 20, '#e8ebff', 'center');
   text('SPACEFIGHTER', VW / 2, 50, 26, '#5cf2ff', 'center');
   text('Puerto Neón · 3 sectores · 3 jefes', VW / 2, 82, 8, '#ffd84d', 'center');

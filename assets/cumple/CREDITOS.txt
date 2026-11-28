@@ -1,0 +1,15 @@
+Decoración de cumpleaños — de dónde salió cada imagen
+
+cake.png
+  "16x16 Pixel Cake" de bart · CC0
+  https://opengameart.org/content/16x16-pixel-cake
+
+globo-pink.png, globo-blue.png, globo-orange.png, globo-green.png
+  "Balloons" de AntumDeluge · CC-BY 3.0 / OGA-BY 3.0 (hay que dar crédito al autor)
+  https://opengameart.org/content/balloons-0
+  Recortados: 3 cuadros de 13x38 de la primera fila de cada hoja.
+
+gorrito.png
+  "Party hat" de Openclipart · CC0
+  https://openclipart.org/detail/345960/party-hat
+  Convertido a pixel art (9x12) con contorno oscuro.
