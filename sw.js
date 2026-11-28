@@ -1,5 +1,5 @@
-﻿// Modo sin internet: guarda las pÃ¡ginas e imÃ¡genes la primera vez que se cargan.
-// Cambia VERSION al publicar cambios para que los iPads bajen la versiÃ³n nueva.
+// Modo sin internet: guarda las páginas e imágenes la primera vez que se cargan.
+// Cambia VERSION al publicar cambios para que los iPads bajen la versión nueva.
 const VERSION = 'psf-4';
 const BASE = ['./', 'index.html', 'juego.html', 'referencias.html', 'foto.html', 'manifest.webmanifest',
   'assets/fondos.js', 'assets/sprites.js', 'assets/piloto.js', 'assets/opengameart/heart.png', 'assets/icon-180.png'];
@@ -10,7 +10,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
-// pÃ¡ginas: primero la red (para ver cambios) y si no hay internet, la copia guardada; lo demÃ¡s: primero la copia
+// páginas: primero la red (para ver cambios) y si no hay internet, la copia guardada; lo demás: primero la copia
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
