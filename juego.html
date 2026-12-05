@@ -61,17 +61,26 @@
     background: #2a12c4; color: #fff; font-weight: 700; letter-spacing: .06em; }
   #celTop button { color: #fff; background: #ff3b3b; border: 2px solid #05060d; font: 700 14px/1 inherit; padding: 4px 9px; cursor: pointer; }
   #feed { flex: 1; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; background: #0b0d1a; image-rendering: auto;
-    scroll-snap-type: y proximity; scrollbar-width: thin; scrollbar-color: #2c3366 transparent; }
+    scroll-snap-type: y mandatory; scrollbar-width: thin; scrollbar-color: #2c3366 transparent; }
   #feed.inicio { background: #2a12c4 url(assets/celular/pantalla.png) center / 100% auto no-repeat; image-rendering: pixelated; }
   #feed.inicio > * { display: none; }
-  .vid { scroll-snap-align: start; border-bottom: 2px solid #05060d; padding-bottom: 8px; }
-  .vid .mini { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 0; background: #000 center / cover no-repeat; cursor: pointer; }
+  /* cada short ocupa toda la pantalla del celular (videos verticales, como en YouTube Shorts) */
+  .vid { height: 100%; display: flex; flex-direction: column; scroll-snap-align: start; scroll-snap-stop: always; border-bottom: 2px solid #05060d; }
+  .vid .mini { position: relative; display: block; flex: 1; min-height: 0; width: 100%; padding: 0; border: 0; background: #000 center / cover no-repeat; cursor: pointer; }
   .vid .mini::after { content: "▶"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #fff; font-size: 22px;
     padding: 6px 14px 6px 17px; background: rgba(5,6,13,.75); border: 2px solid #5cf2ff; }
-  .vid iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
+  .vid iframe { display: block; flex: 1; min-height: 0; width: 100%; border: 0; background: #000; }
   .vid b { display: block; padding: 6px 10px 0; font-size: 13px; line-height: 1.25; }
-  .vid small { display: block; padding: 2px 10px 0; color: var(--muted); font-size: 11px; }
+  .vid small { display: block; padding: 2px 10px 8px; color: var(--muted); font-size: 11px; }
+  .vid small i { font-style: normal; color: #5cf2ff; }
   #feed p { padding: 16px 12px; color: var(--muted); text-align: center; font-size: 12px; }
+  /* al terminar los 48 shorts: ya no hay videos por hoy */
+  #feed .basta { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 20px 14px;
+    text-align: center; scroll-snap-align: start; background: #2a12c4; }
+  #feed .basta strong { color: #ffe14d; font-size: 20px; line-height: 1.25; text-shadow: 2px 2px 0 #05060d; }
+  #feed .basta span { color: #fff; font-size: 26px; font-weight: 800; line-height: 1.2; text-shadow: 2px 2px 0 #ff5ca8; }
+  #feed .basta button { cursor: pointer; font: 800 16px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: .06em; color: #05060d; padding: 10px 18px;
+    background: #ff5ca8; border: 2px solid #05060d; box-shadow: 3px 3px 0 #5cf2ff; }
 </style>
 </head>
 <body>
@@ -238,14 +247,29 @@ const bDoom = document.getElementById('bDoom'), doomEl = document.getElementById
 function stopVideos() { // cada tarjeta vuelve a ser una miniatura (y el video deja de sonar)
   feedEl.querySelectorAll('iframe').forEach(f => { f.previousElementSibling.hidden = false; f.remove(); });
 }
+// Límite: 48 shorts. Al llegar al final se guarda la fecha y ese día ya no salen videos.
+const DOOM_MAX = 48, DOOM_KEY = 'psf-doom-fin';
+const hoy = () => new Date().toLocaleDateString('sv'); // AAAA-MM-DD en hora local
+function doomAcabado() { try { return localStorage.getItem(DOOM_KEY) === hoy(); } catch (e) { return false; } }
+let finObs = null;
+function showBasta() { // pantalla final: sin videos
+  stopVideos(); if (finObs) { finObs.disconnect(); finObs = null; }
+  feedEl.innerHTML = '';
+  const b = document.createElement('div'); b.className = 'basta';
+  const s1 = document.createElement('strong'); s1.textContent = 'Suficiente doom scrolling por hoy';
+  const s2 = document.createElement('span'); s2.textContent = '¡¡¡Ahora a jugar!!! 🎮';
+  const btn = document.createElement('button'); btn.textContent = '🚀 A JUGAR'; btn.addEventListener('click', closeDoom);
+  b.append(s1, s2, btn); feedEl.append(b); feedEl.scrollTop = 0;
+}
 function buildFeed() {
-  const list = window.DOOM_FEED || [];
+  if (doomAcabado()) { showBasta(); return; }
+  const list = (window.DOOM_FEED || []).slice(0, DOOM_MAX);
   feedEl.innerHTML = '';
   if (!list.length) { feedEl.innerHTML = '<p>No hay videos en assets/feed.js</p>'; return; }
   for (const v of list) {
     const card = document.createElement('div'); card.className = 'vid';
     const mini = document.createElement('button'); mini.className = 'mini'; mini.setAttribute('aria-label', 'Ver: ' + v.titulo);
-    mini.style.backgroundImage = `url(https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/mqdefault.jpg)`;
+    mini.style.backgroundImage = `url(https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/hqdefault.jpg)`;
     mini.addEventListener('click', () => {
       stopVideos();
       const f = document.createElement('iframe');
@@ -254,16 +278,26 @@ function buildFeed() {
       mini.hidden = true; mini.after(f);
     });
     const t = document.createElement('b'); t.textContent = v.titulo;
-    const c = document.createElement('small'); c.textContent = v.canal || '';
+    const c = document.createElement('small'); c.textContent = (v.canal || '') + ' ';
+    if (v.tag) { const h = document.createElement('i'); h.textContent = v.tag; c.append(h); }
     card.append(mini, t, c); feedEl.append(card);
   }
-  const fin = document.createElement('p'); fin.textContent = 'Llegaste al final. ¡Ya vuelve a jugar!'; feedEl.append(fin);
+  // tarjeta final: cuando se ve, se acaba el doom scroll de hoy
+  const fin = document.createElement('div'); fin.className = 'basta'; feedEl.append(fin);
+  finObs = new IntersectionObserver(es => {
+    // solo cuenta si de verdad bajaste hasta el final (no mientras se ve la pantalla de inicio del celular)
+    if (!es.some(e => e.isIntersecting) || feedEl.classList.contains('inicio') || feedEl.scrollTop < 10) return;
+    try { localStorage.setItem(DOOM_KEY, hoy()); } catch (e) {}
+    showBasta();
+  }, { root: feedEl, threshold: 0.6 });
+  finObs.observe(fin);
 }
 function openDoom() {
   if (doomOpen) return;
   doomOpen = true; doomEl.hidden = false; Music.setMuted(true);
   for (const k in keys) keys[k] = false;
-  if (!feedEl.children.length) buildFeed();
+  // se arma de nuevo si está vacío o si cambió el día (se acabó hoy / ya es otro día)
+  if (!feedEl.children.length || doomAcabado() !== !!feedEl.querySelector('.basta button')) buildFeed();
   feedEl.scrollTop = 0;
   feedEl.classList.add('inicio'); // primero se ve la pantalla de inicio del celular y luego abre el feed
   clearTimeout(doomTimer); doomTimer = setTimeout(() => feedEl.classList.remove('inicio'), 700);
