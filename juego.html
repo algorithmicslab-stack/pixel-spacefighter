@@ -52,49 +52,75 @@
   #bDoom:hover, #bDoom:focus-visible { background: #ffe14d; outline: none; }
   #bDoom:active { transform: translate(calc(-50% + var(--k, 2) * 1px), calc(var(--k, 2) * 1px)); box-shadow: calc(var(--k, 2) * 1px) calc(var(--k, 2) * 1px) 0 #5cf2ff; }
   #bDoom[hidden], #doom[hidden] { display: none; }
-  #doom { position: fixed; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; background: rgba(5,6,13,.82); }
+  #doom { position: fixed; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; background: rgba(5,6,13,.9); contain: strict; }
   /* el marco es el sprite del celular (22x29) estirado por los lados; --p = tamaño de un pixel del celular */
-  #cel { width: calc(var(--p) * 22); height: calc(var(--p) * 40); display: flex; flex-direction: column;
+  #cel { position: relative; width: calc(var(--p) * 22); height: calc(var(--p) * 40); display: flex; flex-direction: column;
     border-style: solid; border-width: calc(var(--p) * 4) var(--p) calc(var(--p) * 5) var(--p);
-    border-image: url(assets/celular/marco.png) 4 1 5 1 stretch; image-rendering: pixelated; background: #000; }
-  #celTop { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 6px 10px;
-    background: #2a12c4; color: #fff; font-weight: 700; letter-spacing: .06em; }
-  #celTop button { color: #fff; background: #ff3b3b; border: 2px solid #05060d; font: 700 14px/1 inherit; padding: 4px 9px; cursor: pointer; }
-  #feed { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: #0b0d1a; image-rendering: auto; }
+    border-image: url(assets/celular/marco.png) 4 1 5 1 stretch; image-rendering: pixelated; background: #000;
+    box-shadow: 0 0 0 calc(var(--p) * .5) rgba(92,242,255,.35), 0 0 calc(var(--p) * 3) rgba(92,242,255,.25); /* brillo neón ligero (sin filtros) */
+    animation: celIn .35s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes celIn { from { transform: translateY(40%) scale(.6) rotate(-6deg); opacity: 0; } }
+  /* barra de arriba: hora, pestañas y cerrar */
+  #celTop { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 4px 8px 5px;
+    background: #05060d; color: #fff; font: 700 12px/1 "Segoe UI", system-ui, sans-serif; image-rendering: auto; }
+  #celHora { color: #e8ebff; letter-spacing: .04em; }
+  #celTabs { display: flex; gap: 12px; }
+  #celTabs span { color: #8a92c9; padding-bottom: 3px; }
+  #celTabs span.on { color: #fff; border-bottom: 2px solid #ff5ca8; }
+  #celDer { justify-self: end; display: flex; align-items: center; gap: 7px; }
+  .bat { width: 18px; height: 9px; border: 2px solid #e8ebff; position: relative; background: linear-gradient(90deg, #4dff88 70%, transparent 70%); background-clip: content-box; padding: 1px; }
+  .bat::after { content: ''; position: absolute; right: -5px; top: 1px; width: 2px; height: 3px; background: #e8ebff; }
+  #celTop button { color: #fff; background: #ff3b3b; border: 2px solid #05060d; font: 700 12px/1 inherit; padding: 3px 7px; cursor: pointer; box-shadow: 2px 2px 0 #5cf2ff; }
+  #feed { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #000; image-rendering: auto; touch-action: none; }
   #feed.inicio { background: #2a12c4 url(assets/celular/pantalla.png) center / 100% auto no-repeat; image-rendering: pixelated; }
   #feed.inicio > * { display: none; }
-  /* un solo reproductor arriba y la lista de shorts abajo; al terminar un short pasa solo al siguiente */
-  #feed .player { flex: 3 1 0; min-height: 0; background: #000; }
+  /* tres pantallas (anterior, actual, siguiente) que se deslizan como TikTok; el reproductor va encima de la actual */
+  #feed .track { position: absolute; inset: 0; will-change: transform; }
+  #feed .track.anim { transition: transform .28s cubic-bezier(.2,.8,.2,1); }
+  #feed .slide { position: absolute; left: 0; right: 0; height: 100%; background: #000 center / cover no-repeat; }
+  #feed .slide[data-k="-1"] { top: -100%; } #feed .slide[data-k="0"] { top: 0; } #feed .slide[data-k="1"] { top: 100%; }
+  #feed .player { position: absolute; inset: 0; z-index: 1; transition: opacity .2s; }
+  #feed .player.cargando { opacity: 0; }
   #feed .player iframe, #feed .player > div { display: block; width: 100%; height: 100%; border: 0; }
-  #feed .now { flex: none; padding: 6px 10px 2px; }
-  #feed .now b { display: block; font-size: 13px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #feed .now small { display: block; color: var(--muted); font-size: 11px; }
-  #feed .now small i { font-style: normal; color: #5cf2ff; }
-  #feed .ctrl { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 10px 6px; }
-  #feed .ctrl button { cursor: pointer; color: #05060d; background: #5cf2ff; border: 2px solid #05060d; font: 700 13px/1 "Segoe UI", system-ui, sans-serif; padding: 5px 10px; }
-  #feed .ctrl span { color: #ffe14d; font-weight: 700; font-size: 12px; }
-  .lista { flex: 2 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; list-style: none; margin: 0; padding: 0;
-    border-top: 2px solid #05060d; scrollbar-width: thin; scrollbar-color: #2c3366 transparent; }
-  .lista button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 8px; text-align: left; cursor: pointer; color: #fff;
-    background: transparent; border: 0; border-bottom: 1px solid #1a1f3d; font: 12px/1.2 "Segoe UI", system-ui, sans-serif; }
-  .lista button img { flex: none; width: 48px; height: 27px; object-fit: cover; background: #000; }
-  .lista button span { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  .lista button.on { background: #2a12c4; }
-  .lista button.visto { opacity: .55; }
+  #feed .tap { position: absolute; inset: 0; z-index: 3; cursor: grab; }
+  #feed .tap:active { cursor: grabbing; }
+  /* texto de abajo: canal, título y tag */
+  #feed .info { position: absolute; left: 0; right: 52px; bottom: 0; z-index: 4; padding: 30px 10px 12px; pointer-events: none;
+    background: linear-gradient(transparent, rgba(0,0,0,.75)); color: #fff; font: 12px/1.3 "Segoe UI", system-ui, sans-serif; text-shadow: 1px 1px 0 #000; }
+  #feed .info b { display: block; font-size: 13px; margin-bottom: 3px; }
+  #feed .info span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #feed .info i { font-style: normal; color: #5cf2ff; font-weight: 700; }
+  /* botones del lado derecho */
+  #feed .acciones { position: absolute; right: 6px; bottom: 18px; z-index: 5; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+  #feed .acciones button { display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; background: none; border: 0; padding: 0;
+    color: #fff; font: 700 10px/1 "Segoe UI", system-ui, sans-serif; text-shadow: 1px 1px 0 #000; }
+  #feed .acciones button em { font-style: normal; display: grid; place-items: center; width: 38px; height: 38px; font-size: 20px;
+    background: rgba(5,6,13,.55); border: 2px solid rgba(255,255,255,.25); }
+  #feed .acciones button.on em { background: #ff3b6b; border-color: #fff; animation: pop .3s; }
+  @keyframes pop { 50% { transform: scale(1.3); } }
+  #feed .num { position: absolute; top: 8px; left: 8px; z-index: 4; padding: 2px 6px; background: rgba(5,6,13,.6); color: #ffe14d;
+    font: 700 11px/1.2 "Segoe UI", system-ui, sans-serif; pointer-events: none; }
+  #feed .barra { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; z-index: 5; background: rgba(255,255,255,.2); pointer-events: none; }
+  #feed .barra div { height: 100%; width: 100%; background: #ff5ca8; transform: scaleX(0); transform-origin: left; transition: transform .25s linear; }
+  /* ▶ cuando está en pausa, corazón al dar doble toque y la pista de deslizar */
+  #feed .pausa { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; pointer-events: none; font-size: 52px; color: rgba(255,255,255,.85);
+    text-shadow: 3px 3px 0 #000; opacity: 0; transition: opacity .15s; }
+  #feed .pausa.on { opacity: 1; }
+  #feed .corazon { position: absolute; z-index: 6; font-size: 64px; pointer-events: none; transform: translate(-50%, -50%); animation: corazon .8s forwards; }
+  @keyframes corazon { 0% { transform: translate(-50%, -50%) scale(.3); opacity: 0; } 25% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+    100% { transform: translate(-50%, -140%) scale(1); opacity: 0; } }
+  #feed .pista { position: absolute; left: 50%; bottom: 28%; z-index: 6; transform: translateX(-50%); pointer-events: none; white-space: nowrap;
+    padding: 8px 12px; background: rgba(42,18,196,.9); border: 2px solid #5cf2ff; color: #fff; font: 700 13px/1 "Segoe UI", system-ui, sans-serif;
+    animation: pista 1.2s ease-in-out 3, fuera .4s 3.6s forwards; }
+  @keyframes pista { 50% { transform: translate(-50%, -14px); } }
+  @keyframes fuera { to { opacity: 0; } }
   #feed p { padding: 16px 12px; color: var(--muted); text-align: center; font-size: 12px; }
-  /* al terminar los 48 shorts: ya no hay videos por hoy */
-  #feed .basta { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 20px 14px;
-    text-align: center; background: #2a12c4; }
-  #feed .basta strong { color: #ffe14d; font-size: 20px; line-height: 1.25; text-shadow: 2px 2px 0 #05060d; }
-  #feed .basta span { color: #fff; font-size: 26px; font-weight: 800; line-height: 1.2; text-shadow: 2px 2px 0 #ff5ca8; }
-  #feed .basta button { cursor: pointer; font: 800 16px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: .06em; color: #05060d; padding: 10px 18px;
-    background: #ff5ca8; border: 2px solid #05060d; box-shadow: 3px 3px 0 #5cf2ff; }
 </style>
 </head>
 <body>
 <nav><button id="bPausa">⏸ Pausa</button><button id="bFull">⛶ Pantalla completa</button><a href="index.html">Creador</a><a href="referencias.html">Referencias</a></nav>
 <div id="wrap"><div id="screen"><canvas id="c" width="480" height="270"></canvas><canvas id="ui"></canvas><button id="bDoom" hidden>📱 DOOM SCROLL</button></div></div>
-<div id="doom" hidden><div id="cel"><div id="celTop"><span>DOOM SCROLL</span><button id="bCerrar" aria-label="Cerrar celular">✕</button></div><div id="feed"></div></div></div>
+<div id="doom" hidden><div id="cel"><div id="celTop"><span id="celHora">9:41</span><div id="celTabs"><span>Siguiendo</span><span class="on">Para ti</span></div><div id="celDer"><span class="bat"></span><button id="bCerrar" aria-label="Cerrar celular">✕</button></div></div><div id="feed"></div></div></div>
 <div class="touch l"><button data-k="left">◀</button><button data-k="right">▶</button></div>
 <div class="touch r"><button data-k="down">⬇</button><button data-k="shoot">✦</button><button data-k="jump">⬆</button></div>
 <div id="girar"><span>⟳</span>Gira la pantalla en horizontal para jugar</div>
@@ -142,37 +168,6 @@ const WEAPON = (pilot.parts && pilot.parts.weapon) ?? 1; // 0 nada, 1 bláster, 
 const MELEE = WEAPON === 2;
 if (sheet) { sheetImg = new Image(); sheetImg.src = sheet.src; }
 
-// ---------- Cumpleaños: gorrito, pasteles y globos (assets/cumple, ver CREDITOS.txt) ----------
-const CUMPLE = { hat: new Image(), cake: new Image(),
-  globos: ['pink', 'blue', 'orange', 'green'].map(c => { const i = new Image(); i.src = `assets/cumple/globo-${c}.png`; return i; }) };
-CUMPLE.hat.src = 'assets/cumple/gorrito.png'; CUMPLE.cake.src = 'assets/cumple/cake.png';
-// el gorrito se acomoda solo: busca la punta del casco en cada cuadro de la hoja (sirve con cualquier piloto del Creador)
-let hatAt = null;
-function hatAnchors() {
-  if (hatAt || !sheet || !sheetImg || !sheetImg.complete || !sheetImg.naturalWidth) return hatAt;
-  const fw = sheet.frameWidth, fh = sheet.frameHeight, c = document.createElement('canvas');
-  c.width = sheetImg.naturalWidth; c.height = sheetImg.naturalHeight;
-  const x = c.getContext('2d'); x.drawImage(sheetImg, 0, 0);
-  hatAt = {};
-  try {
-    const d = x.getImageData(0, 0, c.width, c.height).data;
-    for (let row = 0; (row + 1) * fh <= c.height; row++) for (let f = 0; (f + 1) * fw <= c.width; f++) {
-      for (let y = 0; y < fh; y++) {
-        let a = -1, b = -1;
-        for (let i = 0; i < fw; i++) if (d[((row * fh + y) * c.width + f * fw + i) * 4 + 3] > 40) { if (a < 0) a = i; b = i; }
-        if (a >= 0) { hatAt[row + ',' + f] = { x: (a + b + 1) / 2, y }; break; }
-      }
-    }
-  } catch (e) {}
-  return hatAt;
-}
-// dx, dy: esquina del cuadro del piloto en pantalla · s: escala
-function drawHat(row, f, dx, dy, s) {
-  const h = hatAnchors() && hatAt[row + ',' + f], im = CUMPLE.hat;
-  if (!h || !im.complete || !im.naturalWidth) return;
-  ctx.drawImage(im, Math.round(dx + (h.x - im.width / 2) * s), Math.round(dy + (h.y - im.height + 3) * s), im.width * s, im.height * s);
-}
-
 // ---------- Sonido (WebAudio, sin archivos) ----------
 let actx = null, muted = false;
 try { muted = localStorage.getItem('psf-muted') === '1'; } catch (e) {} // el mute se recuerda en esta compu
@@ -205,10 +200,12 @@ const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'ri
   ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', KeyZ: 'jump', KeyJ: 'shoot', KeyX: 'shoot', KeyK: 'shoot',
   Enter: 'start', KeyP: 'pause', Escape: 'pause', KeyM: 'mute', ArrowDown: 'down', KeyS: 'down', KeyT: 'skip' };
 addEventListener('keydown', e => {
-  if (doomOpen) { // con el celular abierto las teclas son para la lista de shorts
+  if (doomOpen) { // con el celular abierto las teclas son para el feed
     if (e.code === 'Escape') closeDoom();
-    else if ((e.code === 'ArrowDown' || e.code === 'ArrowRight') && feedEl.querySelector('.lista')) { e.preventDefault(); doomPlay(doomIdx + 1); }
-    else if ((e.code === 'ArrowUp' || e.code === 'ArrowLeft') && feedEl.querySelector('.lista')) { e.preventDefault(); doomPlay(Math.max(0, doomIdx - 1)); }
+    else if (e.code === 'ArrowDown' || e.code === 'ArrowRight' || e.code === 'KeyS') { e.preventDefault(); swipe(1); }
+    else if (e.code === 'ArrowUp' || e.code === 'ArrowLeft' || e.code === 'KeyW') { e.preventDefault(); swipe(-1); }
+    else if (e.code === 'Space' || e.code === 'KeyK') { e.preventDefault(); togglePausa(); }
+    else if (e.code === 'KeyL') toggleLike();
     return;
   }
   const k = KEYMAP[e.code]; if (!k) return;
@@ -254,22 +251,32 @@ document.getElementById('bFull').addEventListener('click', () => {
   if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
   else if (req) req.call(el);
 });
-// ---------- DOOM SCROLL: el celular (assets/celular) con una lista de shorts de YouTube (assets/feed.js) ----------
-// Un solo reproductor: cuando un short termina pasa solo al siguiente. Si cierras el celular y vuelves, sigues donde ibas.
-// Al terminar el último (48) sale "Suficiente doom scrolling por hoy" y ese día ya no hay videos.
+// ---------- DOOM SCROLL: el celular (assets/celular) con shorts de YouTube (assets/feed.js), como TikTok ----------
+// Deslizas hacia arriba (o rueda / flechas) para el siguiente; tocar pausa, doble toque da ❤. Cuando un short termina pasa solo al siguiente.
+// La lista no se acaba: va en orden revuelto y al llegar al final se vuelve a revolver. Si cierras el celular y vuelves, sigues donde ibas.
 let doomOpen = false, doomTimer = 0;
 const bDoom = document.getElementById('bDoom'), doomEl = document.getElementById('doom'), feedEl = document.getElementById('feed');
-const DOOM_MAX = 48, DOOM_KEY = 'psf-doom';
-const hoy = () => new Date().toLocaleDateString('sv'); // AAAA-MM-DD en hora local
-const doomList = () => (window.DOOM_FEED || []).slice(0, DOOM_MAX);
-function doomLoad() { // en qué short ibas hoy (0 si es otro día)
-  try { const d = JSON.parse(localStorage.getItem(DOOM_KEY)); if (d && d.dia === hoy()) return d.i | 0; } catch (e) {}
-  return 0;
+const DOOM_KEY = 'psf-doom', LIKES_KEY = 'psf-doom-likes';
+try { localStorage.removeItem('psf-doom-fin'); } catch (e) {} // marca vieja de una versión anterior
+const doomAll = () => window.DOOM_FEED || [];
+const byId = id => doomAll().find(v => v.id === id);
+function revolver(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+let doomOrden = [], doomIdx = 0, doomVuelta = 1;
+function doomLoad() { // orden revuelto guardado y en qué short ibas
+  let d = null; try { d = JSON.parse(localStorage.getItem(DOOM_KEY)); } catch (e) {}
+  const ids = new Set(doomAll().map(v => v.id));
+  doomOrden = (d && Array.isArray(d.orden) ? d.orden : []).filter(id => ids.has(id));
+  ids.forEach(id => { if (!doomOrden.includes(id)) doomOrden.push(id); }); // videos nuevos de feed.js
+  if (!d || !Array.isArray(d.orden)) revolver(doomOrden);
+  doomIdx = Math.min(Math.max(0, (d && d.i) | 0), Math.max(0, doomOrden.length - 1)); doomVuelta = (d && d.vuelta) || 1;
 }
-function doomSave(i) { try { localStorage.setItem(DOOM_KEY, JSON.stringify({ dia: hoy(), i })); } catch (e) {} }
-try { localStorage.removeItem('psf-doom-fin'); } catch (e) {} // marca vieja de la versión anterior
+function doomSave() { try { localStorage.setItem(DOOM_KEY, JSON.stringify({ orden: doomOrden, i: doomIdx, vuelta: doomVuelta })); } catch (e) {} }
+let likes = new Set(); try { likes = new Set(JSON.parse(localStorage.getItem(LIKES_KEY)) || []); } catch (e) {}
+const saveLikes = () => { try { localStorage.setItem(LIKES_KEY, JSON.stringify([...likes])); } catch (e) {} };
+const vidAt = i => byId(doomOrden[i]);
+const thumb = v => v ? `url("https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/hqdefault.jpg")` : 'none';
 
-let doomIdx = 0, ytPlayer = null, ytApi = null;
+let ytPlayer = null, ytApi = null, ytMuted = false, progTimer = 0;
 function loadYT() { // API de YouTube para saber cuándo termina cada short
   if (ytApi) return ytApi;
   ytApi = new Promise((res, rej) => {
@@ -281,82 +288,145 @@ function loadYT() { // API de YouTube para saber cuándo termina cada short
   });
   return ytApi;
 }
-function stopVideos() { if (ytPlayer) { try { ytPlayer.destroy(); } catch (e) {} ytPlayer = null; } }
-function showBasta() { // pantalla final: sin videos
-  stopVideos(); feedEl.innerHTML = '';
-  const b = document.createElement('div'); b.className = 'basta';
-  const s1 = document.createElement('strong'); s1.textContent = 'Suficiente doom scrolling por hoy';
-  const s2 = document.createElement('span'); s2.textContent = '¡¡¡Ahora a jugar!!! 🎮';
-  const btn = document.createElement('button'); btn.textContent = '🚀 A JUGAR'; btn.addEventListener('click', closeDoom);
-  b.append(s1, s2, btn); feedEl.append(b);
-}
+function stopVideos() { clearInterval(progTimer); if (ytPlayer) { try { ytPlayer.destroy(); } catch (e) {} ytPlayer = null; } }
+const $ = sel => feedEl.querySelector(sel);
+
 function buildFeed() {
   stopVideos(); feedEl.innerHTML = '';
-  const list = doomList();
-  if (!list.length) { feedEl.innerHTML = '<p>No hay videos en assets/feed.js</p>'; return; }
-  feedEl.innerHTML = '<div class="player"><div></div></div><div class="now"><b></b><small></small></div>' +
-    '<div class="ctrl"><button class="prev" aria-label="Anterior">⏮</button><span></span><button class="next" aria-label="Siguiente">⏭</button></div><ol class="lista"></ol>';
-  const ol = feedEl.querySelector('.lista');
-  list.forEach((v, i) => {
-    const li = document.createElement('li'), b = document.createElement('button');
-    const img = document.createElement('img'); img.loading = 'lazy'; img.alt = '';
-    img.src = `https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/mqdefault.jpg`;
-    const t = document.createElement('span'); t.textContent = `${i + 1}. ${v.titulo}`;
-    b.append(img, t); b.addEventListener('click', () => doomPlay(i));
-    li.append(b); ol.append(li);
-  });
-  feedEl.querySelector('.prev').addEventListener('click', () => doomPlay(Math.max(0, doomIdx - 1)));
-  feedEl.querySelector('.next').addEventListener('click', () => doomPlay(doomIdx + 1));
+  if (!doomOrden.length) { feedEl.innerHTML = '<p>No hay videos en assets/feed.js</p>'; return; }
+  feedEl.innerHTML = '<div class="track"><div class="slide" data-k="-1"></div><div class="slide" data-k="0"><div class="player cargando"><div></div></div></div><div class="slide" data-k="1"></div></div>' +
+    '<div class="tap"></div><div class="pausa">▶</div><div class="num"></div>' +
+    '<div class="info"><b></b><span></span></div>' +
+    '<div class="acciones"><button class="like" aria-label="Me gusta"><em>❤</em><span>Me gusta</span></button>' +
+    '<button class="sonido" aria-label="Sonido"><em>🔊</em><span>Sonido</span></button>' +
+    '<button class="sig" aria-label="Siguiente"><em>⬇</em><span>Otro</span></button></div>' +
+    '<div class="barra"><div></div></div>';
+  let pistaVista = false; try { pistaVista = localStorage.getItem('psf-doom-pista') === '1'; } catch (e) {}
+  if (!pistaVista) { const h = document.createElement('div'); h.className = 'pista'; h.textContent = '⬆ Desliza para ver otro'; feedEl.append(h);
+    try { localStorage.setItem('psf-doom-pista', '1'); } catch (e) {} }
+  $('.like').addEventListener('click', () => toggleLike());
+  $('.sonido').addEventListener('click', () => { ytMuted = !ytMuted; if (ytPlayer && ytPlayer.mute) ytMuted ? ytPlayer.mute() : ytPlayer.unMute(); pintarSonido(); });
+  $('.sig').addEventListener('click', () => swipe(1));
+  gestos($('.tap'));
 }
-function doomPlay(i) {
-  const list = doomList();
-  if (i >= list.length) { doomSave(list.length); showBasta(); return; } // se acabaron los 48
-  if (!feedEl.querySelector('.lista')) buildFeed();
-  doomIdx = Math.max(0, i); doomSave(doomIdx);
-  const v = list[doomIdx];
-  feedEl.querySelector('.now b').textContent = v.titulo;
-  const sm = feedEl.querySelector('.now small'); sm.textContent = (v.canal || '') + ' ';
-  if (v.tag) { const h = document.createElement('i'); h.textContent = v.tag; sm.append(h); }
-  feedEl.querySelector('.ctrl span').textContent = `${doomIdx + 1} / ${list.length}`;
-  const ol = feedEl.querySelector('.lista');
-  ol.querySelectorAll('button').forEach((b, k) => { b.classList.toggle('on', k === doomIdx); b.classList.toggle('visto', k < doomIdx); });
-  const cur = ol.children[doomIdx]; // que el short actual se vea en la lista (sin mover la página)
-  if (cur) ol.scrollTop = Math.max(0, cur.offsetTop - ol.offsetTop - ol.clientHeight / 3);
+function pintarSonido() { const b = $('.sonido'); if (b) { b.querySelector('em').textContent = ytMuted ? '🔇' : '🔊'; } }
+function pintar() { // pone los textos y las miniaturas de anterior / actual / siguiente
+  const v = vidAt(doomIdx); if (!v) return;
+  const n = doomOrden.length;
+  feedEl.querySelectorAll('.slide').forEach(s => { const k = +s.dataset.k; s.style.backgroundImage = thumb(k < 0 && doomIdx === 0 ? null : vidAt((doomIdx + k + n) % n)); });
+  $('.info b').textContent = '@' + (v.canal || 'anónimo').replace(/\s+/g, '');
+  const sp = $('.info span'); sp.textContent = v.titulo + ' ';
+  if (v.tag) { const h = document.createElement('i'); h.textContent = v.tag; sp.append(h); }
+  $('.num').textContent = `#${doomIdx + 1 + (doomVuelta - 1) * n}`;
+  $('.like').classList.toggle('on', likes.has(v.id));
+  $('.barra div').style.transform = 'scaleX(0)'; $('.pausa').classList.remove('on');
+  pintarSonido();
+}
+function toggleLike(forzar) {
+  const v = vidAt(doomIdx); if (!v) return;
+  if (forzar || !likes.has(v.id)) likes.add(v.id); else likes.delete(v.id);
+  saveLikes(); const b = $('.like'); b.classList.remove('on'); void b.offsetWidth; b.classList.toggle('on', likes.has(v.id));
+}
+function playActual() {
+  const v = vidAt(doomIdx); if (!v) return;
+  pintar(); doomSave();
+  const box = $('.player'); box.classList.add('cargando');
   if (ytPlayer && ytPlayer.loadVideoById) { ytPlayer.loadVideoById(v.id); return; }
-  stopVideos();
-  const box = feedEl.querySelector('.player'); box.innerHTML = '<div></div>';
+  stopVideos(); box.innerHTML = '<div></div>';
   loadYT().then(() => {
     if (!doomOpen || !feedEl.contains(box) || ytPlayer) return;
     ytPlayer = new YT.Player(box.firstChild, {
       host: 'https://www.youtube-nocookie.com', videoId: v.id, width: '100%', height: '100%',
-      playerVars: { autoplay: 1, playsinline: 1, rel: 0 },
+      playerVars: { autoplay: 1, playsinline: 1, rel: 0, controls: 0, modestbranding: 1, iv_load_policy: 3, fs: 0, disablekb: 1 },
       events: {
-        onReady: e => { const want = doomList()[doomIdx].id; if (e.target.getVideoData().video_id !== want) e.target.loadVideoById(want); else e.target.playVideo(); },
-        onStateChange: e => { if (e.data === YT.PlayerState.ENDED) doomPlay(doomIdx + 1); }, // ¡de volada al siguiente!
-        onError: () => setTimeout(() => doomPlay(doomIdx + 1), 800) // si un short ya no existe, se salta
+        onReady: e => { const want = vidAt(doomIdx).id; if (ytMuted) e.target.mute(); if (e.target.getVideoData().video_id !== want) e.target.loadVideoById(want); else e.target.playVideo(); },
+        onStateChange: e => {
+          const p = $('.pausa'), box2 = $('.player');
+          if (e.data === YT.PlayerState.PLAYING) { box2 && box2.classList.remove('cargando'); p && p.classList.remove('on'); }
+          else if (e.data === YT.PlayerState.PAUSED) p && p.classList.add('on');
+          else if (e.data === YT.PlayerState.ENDED) swipe(1); // ¡de volada al siguiente!
+        },
+        onError: () => setTimeout(() => swipe(1), 600) // si un short ya no existe, se salta
       }
     });
-  }).catch(() => { // sin la API: YouTube mismo pasa al siguiente con su lista
-    const rest = list.slice(doomIdx + 1).map(x => encodeURIComponent(x.id)).join(',');
-    box.innerHTML = '';
-    const f = document.createElement('iframe'); f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.title = v.titulo;
-    f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}?autoplay=1&playsinline=1&rel=0&playlist=${rest}`;
+    clearInterval(progTimer); progTimer = setInterval(() => {
+      const bar = $('.barra div'); if (!bar || !ytPlayer || !ytPlayer.getDuration) return;
+      const d = ytPlayer.getDuration(); bar.style.transform = `scaleX(${d ? ytPlayer.getCurrentTime() / d : 0})`;
+    }, 250);
+  }).catch(() => { // sin la API: un iframe normal
+    box.innerHTML = ''; box.classList.remove('cargando');
+    const f = document.createElement('iframe'); f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.title = v.titulo;
+    f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}?autoplay=1&playsinline=1&rel=0`;
     box.append(f);
   });
 }
+// pasa al siguiente (dir 1) o al anterior (dir -1) con la animación de deslizar
+let swiping = false;
+function swipe(dir) {
+  if (swiping || !doomOpen || !$('.track')) return;
+  const track = $('.track');
+  if (dir < 0 && doomIdx === 0) { track.classList.add('anim'); track.style.transform = 'translateY(0)'; return; } // ya es el primero
+  swiping = true;
+  track.classList.add('anim'); track.style.transform = `translateY(${-dir * 100}%)`;
+  setTimeout(() => {
+    track.classList.remove('anim'); track.style.transform = 'translateY(0)';
+    doomIdx += dir;
+    if (doomIdx >= doomOrden.length) { doomIdx = 0; doomVuelta++; const ultimo = doomOrden[doomOrden.length - 1]; revolver(doomOrden);
+      if (doomOrden[0] === ultimo && doomOrden.length > 1) doomOrden.push(doomOrden.shift()); } // que no se repita el mismo
+    swiping = false; playActual();
+  }, 280);
+}
+function togglePausa() {
+  if (!ytPlayer || !ytPlayer.getPlayerState) return;
+  if (ytPlayer.getPlayerState() === YT.PlayerState.PLAYING) ytPlayer.pauseVideo(); else ytPlayer.playVideo();
+}
+function corazon(x, y) {
+  const r = feedEl.getBoundingClientRect(), c = document.createElement('div'); c.className = 'corazon'; c.textContent = '❤️';
+  c.style.left = (x - r.left) + 'px'; c.style.top = (y - r.top) + 'px'; feedEl.append(c); setTimeout(() => c.remove(), 800);
+}
+// arrastrar arriba/abajo, tocar para pausar, doble toque para ❤ y rueda del mouse
+function gestos(el) {
+  let y0 = 0, x0 = 0, dy = 0, t0 = 0, drag = false, lastTap = 0, tapTimer = 0, wheelAcc = 0, wheelT = 0;
+  el.addEventListener('pointerdown', e => { drag = true; y0 = e.clientY; x0 = e.clientX; dy = 0; t0 = performance.now(); el.setPointerCapture(e.pointerId); $('.track').classList.remove('anim'); });
+  el.addEventListener('pointermove', e => {
+    if (!drag || swiping) return;
+    dy = e.clientY - y0; if (doomIdx === 0 && dy > 0) dy *= 0.3; // resistencia arriba del primero
+    $('.track').style.transform = `translateY(${dy}px)`;
+  });
+  const fin = e => {
+    if (!drag) return; drag = false;
+    const h = feedEl.clientHeight, vel = Math.abs(dy) / Math.max(1, performance.now() - t0);
+    if (Math.abs(dy) > h * 0.18 || (Math.abs(dy) > 30 && vel > 0.5)) { swipe(dy < 0 ? 1 : -1); return; }
+    const track = $('.track'); track.classList.add('anim'); track.style.transform = 'translateY(0)';
+    if (Math.abs(dy) < 8 && Math.abs(e.clientX - x0) < 8 && e.type === 'pointerup') { // fue un toque
+      const now = performance.now();
+      if (now - lastTap < 300) { clearTimeout(tapTimer); lastTap = 0; toggleLike(true); corazon(e.clientX, e.clientY); }
+      else { lastTap = now; tapTimer = setTimeout(togglePausa, 300); }
+    }
+  };
+  el.addEventListener('pointerup', fin); el.addEventListener('pointercancel', fin);
+  el.addEventListener('wheel', e => {
+    e.preventDefault(); const now = performance.now();
+    if (now - wheelT < 450) return; // una rueda = un short
+    wheelAcc += e.deltaY; if (Math.abs(wheelAcc) < 30) return;
+    swipe(wheelAcc > 0 ? 1 : -1); wheelAcc = 0; wheelT = now;
+  }, { passive: false });
+}
+function relojCel() { const h = document.getElementById('celHora'); if (h) h.textContent = new Date().toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' }); }
+let relojTimer = 0;
 function openDoom() {
   if (doomOpen) return;
   doomOpen = true; doomEl.hidden = false; Music.setMuted(true);
   for (const k in keys) keys[k] = false;
-  const start = doomLoad();
-  if (start >= doomList().length && doomList().length) showBasta(); else buildFeed();
-  feedEl.classList.add('inicio'); // primero se ve la pantalla de inicio del celular y luego abre la lista
+  relojCel(); clearInterval(relojTimer); relojTimer = setInterval(relojCel, 10000);
+  doomLoad(); buildFeed();
+  feedEl.classList.add('inicio'); // primero se ve la pantalla de inicio del celular y luego abre el feed
   clearTimeout(doomTimer);
-  doomTimer = setTimeout(() => { feedEl.classList.remove('inicio'); if (feedEl.querySelector('.lista')) doomPlay(start); }, 700);
+  doomTimer = setTimeout(() => { feedEl.classList.remove('inicio'); if ($('.track')) playActual(); }, 700);
 }
 function closeDoom() { // se guarda en qué short ibas; al volver sigues ahí
   if (!doomOpen) return;
-  doomOpen = false; doomEl.hidden = true; clearTimeout(doomTimer); stopVideos(); feedEl.innerHTML = ''; Music.setMuted(muted);
+  doomOpen = false; doomEl.hidden = true; clearTimeout(doomTimer); clearInterval(relojTimer); stopVideos(); swiping = false; feedEl.innerHTML = ''; Music.setMuted(muted);
 }
 bDoom.addEventListener('click', () => { bDoom.blur(); openDoom(); });
 document.getElementById('bCerrar').addEventListener('click', closeDoom);
@@ -904,7 +974,6 @@ function drawPlayer() {
     ctx.save(); ctx.translate(x, 0); ctx.scale(p.dir, 1);
     ctx.drawImage(sheetImg, f * sheet.frameWidth, A.row * sheet.frameHeight, sheet.frameWidth, sheet.frameHeight,
       -16, y - 39 + jy, sheet.frameWidth, sheet.frameHeight);
-    drawHat(A.row, f, -16, y - 39 + jy, 1);
     ctx.restore();
   } else { // sin piloto guardado: figura simple
     rect(x - 6, y - 28, 12, 10, '#e9ecf5'); rect(x - 2 + p.dir * 2, y - 25, 6, 4, VISOR);
@@ -1021,24 +1090,6 @@ function draw() {
 
 function drawFade() { if (fade.a > 0) rect(0, 0, VW, VH, `rgba(0,0,0,${fade.a})`); ui.style.opacity = 1 - fade.a; }
 
-// decoración de cumpleaños del menú: globos flotando y pasteles con la velita encendida
-function drawCumple() {
-  // [x, y de la punta del hilo, color] · cada globo tiene 3 cuadros de 13x38
-  const G = [[30, 176, 0], [58, 150, 1], [86, 182, 2], [114, 156, 3], [366, 156, 2], [394, 182, 0], [422, 150, 3], [450, 176, 1]];
-  G.forEach(([x, y, c], i) => {
-    const im = CUMPLE.globos[c]; if (!ok(im)) return;
-    const f = [0, 1, 2, 1][Math.floor(time * 4 + i) % 4], by = Math.sin(time * 1.6 + i * 1.3) * 5;
-    ctx.drawImage(im, f * 13, 0, 13, 38, x - 13, Math.round(y - 76 + by), 26, 76);
-  });
-  if (ok(CUMPLE.cake)) [[146, 1], [334, -1]].forEach(([x, dir], i) => {
-    ctx.save(); ctx.translate(x, GROUND - 45); ctx.scale(dir, 1);
-    ctx.drawImage(CUMPLE.cake, 0, 0, 48, 48);
-    // la flama parpadea
-    if (Math.floor(time * 8 + i) % 2) rect(18, -3, 3, 3, '#ffe14d'); else rect(18, 0, 3, 3, '#fff3a8');
-    ctx.restore();
-  });
-}
-
 // pantalla de título: la ciudad de fondo, la calle y tu piloto bailando
 function drawTitle() {
   rect(0, GROUND, VW, VH - GROUND, '#0b1220'); rect(0, GROUND, VW, 2, '#2a3d5c'); rect(0, GROUND + 2, VW, 1, '#ff5ca8');
@@ -1050,10 +1101,8 @@ function drawTitle() {
     while (f < durs.length - 1 && t > durs[f]) t -= durs[f++];
     ctx.drawImage(sheetImg, f * sheet.frameWidth, A.row * sheet.frameHeight, sheet.frameWidth, sheet.frameHeight,
       VW / 2 - 32, GROUND - 78 + ((A.jy && A.jy[f]) || 0) * 2, sheet.frameWidth * 2, sheet.frameHeight * 2);
-    drawHat(A.row, f, VW / 2 - 32, GROUND - 78 + ((A.jy && A.jy[f]) || 0) * 2, 2);
   }
   rect(0, 22, VW, 74, 'rgba(5,6,13,.55)');
-  drawCumple();
   text('PIXEL', VW / 2, 26, 20, '#e8ebff', 'center');
   text('SPACEFIGHTER', VW / 2, 50, 26, '#5cf2ff', 'center');
   text('Puerto Neón · 3 sectores · 3 jefes', VW / 2, 82, 8, '#ffd84d', 'center');
@@ -1616,6 +1665,8 @@ function drawDust() {
 // ---------- Bucle principal ----------
 let last = 0;
 function loop(t) {
+  // con el celular abierto el juego de atrás se queda quieto: así el video no se traba
+  if (doomOpen) { last = t; requestAnimationFrame(loop); return; }
   const dt = Math.min(0.033, (t - (last || t)) / 1000); last = t;
   update(dt);
   for (const k in pressed) pressed[k] = false;
